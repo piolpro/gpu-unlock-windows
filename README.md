@@ -2,7 +2,9 @@
 
 # gpu-unlock-windows
 
-### Experimental Windows UEFI unlocker for GeForce tensor cores
+### Boot once before Windows. Run supported GeForce tensor cores at full speed.
+
+`gpu-unlock-windows` is an experimental UEFI pre-boot unlocker for NVIDIA GeForce RTX 20, 30, and 40 series GPUs. It removes the FP16/BF16/TF32 tensor-core throughput cap before the stock Windows NVIDIA driver loads — no patched driver, no VBIOS flash, and no persistent userspace patch.
 
 ![Version](https://img.shields.io/badge/version-2.0.0-76b900)![RTX 20 | 30 | 40](https://img.shields.io/badge/GeForce-RTX%2020%20%7C%2030%20%7C%2040-76b900?logo=nvidia&logoColor=white)![Windows UEFI](https://img.shields.io/badge/platform-Windows%20UEFI-informational?logo=windows&logoColor=white)![License GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-blue)![Stars](https://img.shields.io/github/stars/piolpro/gpu-unlock-windows?style=flat&color=yellow)
 
@@ -19,7 +21,7 @@
 
 NVIDIA ships GeForce cards with FP16, BF16, and TF32 tensor-core math capped to half speed. The same silicon in professional cards runs at full rate. This project removes that cap before the unmodified NVIDIA driver initializes the GPU. It is not a patched Windows driver, not a VBIOS flash, and not a post-boot userspace patch.
 
-The implementation and detailed port documentation live in [`windows/uefi`](windows/uefi/README.md).
+The implementation and detailed port documentation live in [`windows/uefi`](windows/uefi/README.md). Use [`docs/VERIFYING.md`](docs/VERIFYING.md) for the controlled before/after benchmark procedure and [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) when boot or performance validation fails.
 
 ## Quick start
 
@@ -57,6 +59,17 @@ or one PCI address per line, for example:
 4. Check `\GPU-UNLOCK\REPORT.TXT` for the log.
 
 Changing Secure Boot or boot configuration can trigger BitLocker recovery. Have the recovery key available.
+
+## Why this port is different
+
+| Approach | What it changes | Persistence |
+| --- | --- | --- |
+| This project | GPU initialization state before the Windows driver loads | Until GPU power/reset loss |
+| Patched Windows driver | NVIDIA driver binaries or driver behavior | Breaks on driver updates/signature enforcement |
+| VBIOS flash | Persistent GPU boot firmware | Persistent and higher-risk |
+| Userspace post-boot patch | Attempts changes after driver initialization | Too late for this unlock path |
+
+The result is designed for local AI workloads that depend on FP16, BF16, or TF32 tensor-core matrix math while keeping the installed NVIDIA driver unmodified.
 
 ## Build from source
 
@@ -119,6 +132,19 @@ powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1 -Uninstall
 
 The installer exports a BCD backup, preserves an existing `TARGETS.TXT`, and checks free space before copying. The payload currently needs about **115 MiB free**; many Windows EFI System Partitions are only 100 MiB total, so USB remains the practical option there unless you have a larger FAT32 EFI partition. Changing boot entries or Secure Boot can trigger BitLocker recovery.
 
+## Verify the unlock
+
+Use the included CUDA matmul benchmark for controlled before/after evidence:
+
+```powershell
+python tools\tensor_bench.py run --dtype fp16 --output locked-fp16.json
+# boot through the UEFI unlocker, then:
+python tools\tensor_bench.py run --dtype fp16 --output unlocked-fp16.json
+python tools\tensor_bench.py compare locked-fp16.json unlocked-fp16.json
+```
+
+The full procedure, including BF16 measurements and failure-report requirements, is in [`docs/VERIFYING.md`](docs/VERIFYING.md).
+
 ## Expected speedups
 
 The tensor-core rate doubles where the workload is limited by FP16/BF16/TF32 matrix math and the card has enough power headroom. Typical results reported upstream:
@@ -133,6 +159,10 @@ The tensor-core rate doubles where the workload is limited by FP16/BF16/TF32 mat
 | INT8, FP8, INT4, gaming, FP32 CUDA | No change |
 
 See [upstream benchmark reports](https://github.com/Zagitta/gpu-unlock/discussions/238) for details. Do not open upstream issues for Windows-port problems unless they are reproducible upstream.
+
+## Troubleshooting and support
+
+Start with [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md). Security-sensitive reports should follow [`SECURITY.md`](SECURITY.md); contribution and hardware-reporting expectations are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Safety notes
 
