@@ -42,7 +42,21 @@ The generated firmware is not committed. NVIDIA firmware remains under its own l
 
 ## Use without USB
 
-The files can instead be copied to the machine's EFI System Partition and started from a UEFI boot entry. This avoids removable media but modifies the Windows boot configuration. Have installation media and the BitLocker recovery key available before changing Secure Boot or boot entries.
+`install-esp.ps1` can copy the build to the machine's EFI System Partition and create a separate UEFI boot entry. It does not overwrite the Windows boot files. Run it from an elevated administrator PowerShell after building:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1
+```
+
+The default boot order keeps Windows first so the `gpu-unlock UEFI` entry can be tested manually from the firmware boot menu. For automatic unlocking before every Windows boot, pass `-BootFirst`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1 -BootFirst
+```
+
+Use `-Uninstall` to remove the files and boot entry. The installer exports a BCD backup under `build\esp-backups`, preserves an existing `TARGETS.TXT`, and checks free space before copying.
+
+The payload currently needs about 115 MiB free. Many Windows EFI System Partitions are only 100 MiB total; use USB there unless the machine has a larger FAT32 EFI partition. Have installation media and the BitLocker recovery key available before changing Secure Boot or boot entries.
 
 The application expects the `GPU-UNLOCK` directory on the same filesystem as the EFI application.
 
@@ -61,3 +75,4 @@ The application expects the `GPU-UNLOCK` directory on the same filesystem as the
 - `platform.c` / `platform.h` — UEFI filesystem, logging, allocation, timing, and target parsing
 - `uefi.h` — minimal UEFI ABI definitions used by this port
 - `build.ps1` — firmware extraction, compilation, EFI validation, and USB packaging
+- `install-esp.ps1` — optional EFI System Partition installer and removal helper

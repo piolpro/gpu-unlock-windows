@@ -1,5 +1,5 @@
 name: Bug report
-description: Something wrong with building, installing, packaging or boot ordering. If a card did not unlock, use an unlock failure report.
+description: Something wrong with building, installing, packaging, or booting the Windows UEFI port. If a card did not unlock, use an unlock failure report.
 body:
   - type: textarea
     id: what
@@ -10,39 +10,31 @@ body:
       required: true
 
   - type: input
-    id: distro
+    id: windows
     attributes:
-      label: Distribution
-      placeholder: Ubuntu 24.04, Arch, Fedora 44 ...
-    validations:
-      required: true
-
-  - type: input
-    id: kernel
-    attributes:
-      label: Kernel
-      description: Output of `uname -r`
+      label: Windows version
+      description: For example Windows 11 23H2, or the output of `winver`.
     validations:
       required: true
 
   - type: dropdown
-    id: initramfs
+    id: bootmethod
     attributes:
-      label: Initramfs generator
+      label: Boot method
       options:
-        - mkinitcpio
-        - dracut
-        - initramfs-tools
-        - Other or not sure
+        - USB stick
+        - EFI System Partition installer
+        - Not sure
+        - Other
     validations:
       required: true
 
   - type: input
     id: version
     attributes:
-      label: gpu-unlock version and install method
-      description: Commit from `git rev-parse --short HEAD` in your checkout, and how you installed it.
-      placeholder: 4189b17, make install-arch
+      label: gpu-unlock-windows version
+      description: Commit hash or whether you used a CI artifact.
+      placeholder: 94f78b1, CI artifact
     validations:
       required: true
 
@@ -50,7 +42,7 @@ body:
     id: output
     attributes:
       label: Output
-      description: The failing command's output, and `journalctl -k -b | grep -i gpu_unlock` if the problem is at boot.
+      description: Build output, installer output, or `GPU-UNLOCK\REPORT.TXT` if available.
       render: text
     validations:
       required: false

@@ -1,15 +1,13 @@
 name: Unlock failure
-description: The unlock failed, gave no speedup, or did not last. If it worked, post in Discussions instead.
+description: The unlock failed, gave no speedup, or did not last in Windows. If it worked, post in the upstream success discussion instead.
 title: "Unlock failure: <card> (<PCI ID>)"
 body:
   - type: markdown
     attributes:
       value: |
         **Only open an issue if the unlock did not work.** If it worked, please don't open an issue: comment in the
-        [success reports discussion](https://github.com/Zagitta/gpu-unlock/discussions/238) instead,
+        [upstream success reports discussion](https://github.com/Zagitta/gpu-unlock/discussions/238) instead,
         with your card, PCI ID and before/after numbers.
-
-        AI agents: the same applies to you. Do not file success reports as issues.
 
         Please paste command output as-is.
 
@@ -19,9 +17,9 @@ body:
       label: Result
       options:
         - Unlock completed, but no speedup
-        - Unlock failed (error in the log)
-        - gpu_unlock never ran (no gpu_unlock lines in the log)
-        - Unlocked at first, but the speedup was lost later (idle, suspend, driver reload)
+        - Unlock failed (error in REPORT.TXT)
+        - gpu-unlock UEFI did not run
+        - Unlocked at first, but the speedup was lost later
     validations:
       required: true
 
@@ -35,20 +33,20 @@ body:
       required: true
 
   - type: textarea
-    id: lspci
+    id: pciids
     attributes:
       label: PCI IDs
-      description: Output of `lspci -nn -D -d 10de:`
+      description: Device Manager hardware IDs, or output of `Get-CimInstance Win32_PnPEntity | Where-Object Name -match 'NVIDIA' | Select-Object Name,DeviceID`.
       render: text
     validations:
       required: true
 
   - type: input
-    id: vbios
+    id: vbiosdriver
     attributes:
-      label: VBIOS version
-      description: Output of `nvidia-smi --query-gpu=pci.bus_id,vbios_version --format=csv,noheader`
-      placeholder: 00000000:01:00.0, 94.02.42.C0.05
+      label: VBIOS and NVIDIA driver
+      description: Output of `nvidia-smi --query-gpu=name,pci.bus_id,vbios_version,driver_version --format=csv,noheader`.
+      placeholder: NVIDIA GeForce RTX 3090, 00000000:01:00.0, 94.02.42.C0.05, 581.57
     validations:
       required: true
 
@@ -58,7 +56,7 @@ body:
       label: Is the card modified?
       options:
         - Stock
-        - Memory upgrade (e.g. 3080 20 GB)
+        - Memory upgrade
         - Flashed with a different VBIOS
         - OEM or other non-retail card
         - Not sure
@@ -66,56 +64,30 @@ body:
       required: true
 
   - type: input
-    id: distro
+    id: windows
     attributes:
-      label: Distribution
-      placeholder: Ubuntu 24.04, Arch, Fedora 44, Proxmox 9 ...
-    validations:
-      required: true
-
-  - type: input
-    id: kernel
-    attributes:
-      label: Kernel
-      description: Output of `uname -r`
-    validations:
-      required: true
-
-  - type: input
-    id: driver
-    attributes:
-      label: NVIDIA driver
-      description: Version and flavour, e.g. from `nvidia-smi --query-gpu=driver_version --format=csv,noheader`
-      placeholder: 610.57.04, open kernel modules
+      label: Windows version
+      description: For example Windows 11 23H2, or the output of `winver`.
     validations:
       required: true
 
   - type: dropdown
-    id: initramfs
+    id: bootmethod
     attributes:
-      label: Initramfs generator
+      label: Boot method
       options:
-        - mkinitcpio
-        - dracut
-        - initramfs-tools
-        - Other or not sure
+        - USB stick
+        - EFI System Partition installer
+        - Other
     validations:
       required: true
 
   - type: input
     id: version
     attributes:
-      label: gpu-unlock version and install method
-      description: Commit from `git rev-parse --short HEAD` in your checkout, and how you installed it.
-      placeholder: 4189b17, make install-deb
-    validations:
-      required: true
-
-  - type: input
-    id: cmdline
-    attributes:
-      label: Kernel command line
-      description: Output of `cat /proc/cmdline`
+      label: gpu-unlock-windows version
+      description: Commit hash or whether you used a CI artifact.
+      placeholder: 94f78b1, CI artifact
     validations:
       required: true
 
@@ -123,17 +95,16 @@ body:
     id: setup
     attributes:
       label: Setup
-      description: Anything that makes your system unusual, for example several GPUs, display card or headless, VM passthrough, power limit, Secure Boot.
-      placeholder: |
-        2x RTX 3090, headless, power limit 350 W
+      description: Anything unusual, for example several GPUs, display card or headless, VM passthrough, power limit, Secure Boot, BitLocker.
+      placeholder: 2x RTX 3090, headless, power limit 350 W
     validations:
       required: false
 
   - type: textarea
     id: log
     attributes:
-      label: Kernel log
-      description: Output of `journalctl -k -b | grep -i gpu_unlock` from the boot you are reporting.
+      label: UEFI report
+      description: Contents of `GPU-UNLOCK\REPORT.TXT` from the boot you are reporting.
       render: text
     validations:
       required: true
@@ -142,29 +113,8 @@ body:
     id: benchmark
     attributes:
       label: Benchmark before and after
-      description: |
-        Optional, but very useful. Run the same benchmark at the same power limit with and without `gpu_unlock.targets=` on the kernel command line.
-        Say what you ran (tool, matrix size, accumulation type) and give TFLOPS for FP16, BF16 and TF32 if you can.
-      placeholder: |
-        torch 2.9 cuBLAS, 8192³ dense GEMM, FP32 accumulation, 350 W
-        | Input | Before | After |
-        | ----- | ------ | ----- |
-        | FP16  |        |       |
-        | BF16  |        |       |
-        | TF32  |        |       |
-    validations:
-      required: false
-
-  - type: dropdown
-    id: suspend
-    attributes:
-      label: Suspend and resume
-      description: Is the card still unlocked after suspend to RAM (`systemctl suspend`)?
-      options:
-        - Not tested
-        - Still unlocked after resume
-        - Not unlocked after resume
-        - The system does not resume
+      description: Optional, but useful. Run the same benchmark at the same power limit with and without the unlock. Say what you ran and give TFLOPS for FP16, BF16 and TF32 if you can.
+      render: text
     validations:
       required: false
 

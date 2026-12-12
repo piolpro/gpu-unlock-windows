@@ -1,269 +1,154 @@
 ![gpu-unlock: full-speed tensor cores for GeForce RTX](assets/banner.svg)
 
-### Your GeForce runs AI at half speed. This fixes it.
+# gpu-unlock-windows
 
-![Version](https://img.shields.io/badge/version-2.0.0-76b900)![RTX 20 | 30 | 40](https://img.shields.io/badge/GeForce-RTX%2020%20%7C%2030%20%7C%2040-76b900?logo=nvidia&logoColor=white)![Linux + Windows UEFI](https://img.shields.io/badge/platform-Linux%20%2B%20Windows%20UEFI-informational?logo=linux&logoColor=white)![License GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-blue)![Stars](https://img.shields.io/github/stars/piolpro/gpu-unlock-windows?style=flat&color=yellow)
+### Experimental Windows UEFI unlocker for GeForce tensor cores
+
+![Version](https://img.shields.io/badge/version-2.0.0-76b900)![RTX 20 | 30 | 40](https://img.shields.io/badge/GeForce-RTX%2020%20%7C%2030%20%7C%2040-76b900?logo=nvidia&logoColor=white)![Windows UEFI](https://img.shields.io/badge/platform-Windows%20UEFI-informational?logo=windows&logoColor=white)![License GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-blue)![Stars](https://img.shields.io/github/stars/piolpro/gpu-unlock-windows?style=flat&color=yellow)
 
 **Up to 2× FP16 / BF16 / TF32 tensor throughput** · **+25–55% LLM prefill** · **+25–50% fine-tuning** · **+30–55% image generation**
 
-[Supported GPUs](#supported-gpus) · [Benchmarks](#what-you-get) · [Install](#how-to-install) · [FAQ](#faq) · [Support](#support-me)
+> [!WARNING]
+> This port is experimental and has **not yet been validated on real hardware**. The EFI image is unsigned. Read the safety notes below before booting it.
 
 ---
 
-NVIDIA ships GeForce cards with their tensor cores capped to **half speed** for
-FP16, BF16 and TF32 math with FP32 accumulation, which is what nearly all AI
-training and unquantized inference uses. The same silicon sold as an RTX A-series
-or professional card runs at full rate. `gpu_unlock` removes that cap at boot,
-before the stock NVIDIA driver loads. No patched driver, no VBIOS flash, nothing
-to redo when NVIDIA releases a new driver.
+## What this is
 
----
+`gpu-unlock-windows` is a Windows-focused port of [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock). It runs the same NVIDIA firmware unlock as a UEFI application before Windows loads the stock NVIDIA driver.
 
-## Windows UEFI port
+NVIDIA ships GeForce cards with FP16, BF16, and TF32 tensor-core math capped to half speed. The same silicon in professional cards runs at full rate. This project removes that cap before the unmodified NVIDIA driver initializes the GPU. It is not a patched Windows driver, not a VBIOS flash, and not a post-boot userspace patch.
 
-This repository is a Windows-focused copy of
-[Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock). It contains an experimental Windows UEFI port in
-[`windows/uefi`](windows/uefi/README.md). It runs the same unlock before the
-Windows NVIDIA driver initializes the card, stages a bootable USB image, and
-can chain-load Windows afterward. The EFI image is unsigned and the port has
-not yet been validated on real hardware; read the
-[Windows port documentation](windows/uefi/README.md) before use.
+The implementation and detailed port documentation live in [`windows/uefi`](windows/uefi/README.md).
 
----
+## Quick start
+
+### 1. Get the USB image
+
+Build it yourself from this repository, or use the `gpu-unlock-uefi-usb` artifact produced by the GitHub Actions CI workflow when available.
+
+### 2. Prepare a FAT32 USB stick
+
+Extract `gpu-unlock-uefi-usb.zip` to the root of the USB stick. The layout must include:
+
+```text
+EFI\BOOT\BOOTX64.EFI
+GPU-UNLOCK\TARGETS.TXT
+GPU-UNLOCK\610.43.03\...
+```
+
+Edit `\GPU-UNLOCK\TARGETS.TXT` and replace the placeholder with either:
+
+```text
+all
+```
+
+or one PCI address per line, for example:
+
+```text
+0000:01:00.0
+```
+
+### 3. Boot it before Windows
+
+1. Disable Secure Boot, or sign/enroll `EFI\BOOT\BOOTX64.EFI` yourself.
+2. Boot the USB stick.
+3. The application unlocks selected supported GPUs and tries to chain-load `\EFI\Microsoft\Boot\bootmgfw.efi` into Windows.
+4. Check `\GPU-UNLOCK\REPORT.TXT` for the log.
+
+Changing Secure Boot or boot configuration can trigger BitLocker recovery. Have the recovery key available.
+
+## Build from source
+
+Requirements on Windows:
+
+- Python 3
+- LLVM (`clang` and `lld-link`)
+- zstd
+- PowerShell
+
+Then run:
+
+```powershell
+git clone https://github.com/piolpro/gpu-unlock-windows
+cd gpu-unlock-windows
+powershell -ExecutionPolicy Bypass -File windows\uefi\build.ps1
+```
+
+Outputs:
+
+- `windows\uefi\build\gpu-unlock.efi`
+- `windows\uefi\build\gpu-unlock-uefi-usb.zip`
+- `windows\uefi\build\usb\`
+- `windows\uefi\build\build-manifest.json`
+
+The build downloads pinned NVIDIA inputs and extracts the required firmware locally. Generated firmware is not committed to the repository. NVIDIA firmware remains under its own license.
 
 ## Supported GPUs
 
-| Generation                | Cards                                                                                                                  | Status                    |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **Ampere** (RTX 30)       | RTX 3050, 3060, 3060 Ti, 3070, 3070 Ti, 3080, 3080 Ti, 3090, 3090 Ti, plus RTX 3070/3080 Laptop GPUs                   | Stable, 100+ user reports |
-| **Ada Lovelace** (RTX 40) | RTX 4060, 4060 Ti, 4070, 4070 SUPER, 4070 Ti, 4070 Ti SUPER, 4080, 4080 SUPER, 4090, 4090 D, RTX 4050/4060 Laptop GPUs | Experimental              |
-| **Turing** (RTX 20)       | RTX 2060, 2060 SUPER, 2070, 2070 SUPER, 2080, 2080 SUPER, 2080 Ti, Titan RTX                                           | Experimental              |
-| Blackwell (RTX 50)        |                                                                                                                        | Not supported             |
+| Generation | Examples | Status |
+| --- | --- | --- |
+| **Ampere** (RTX 30) | RTX 3050–3090 Ti, RTX 3070/3080 Laptop GPUs | Experimental in this Windows port |
+| **Ada Lovelace** (RTX 40) | RTX 4050–4090 D and supported Laptop GPUs | Experimental in this Windows port |
+| **Turing** (RTX 20) | RTX 2060–2080 Ti, Titan RTX | Experimental in this Windows port |
+| **Blackwell** (RTX 50) | RTX 50 series | Not supported |
 
-Laptops only stay unlocked if the dedicated GPU is never fully powered off.  
-Many laptops power it down when idle, which silently resets the unlock. Turning  
-off runtime power management with `options nvidia NVreg_DynamicPowerManagement=0x00`
-in `/etc/modprobe.d/` helps on some models, but expect mixed results.
+The exact supported PCI device IDs are in [`kernel/gpu_unlock/recipes.c`](kernel/gpu_unlock/recipes.c).
 
-The exact PCI device IDs are in [`kernel/gpu_unlock/recipes.c`](kernel/gpu_unlock/recipes.c).
-Linux is the maintained path. An experimental Windows UEFI port is in [`windows/uefi`](windows/uefi/README.md).
+Laptops can lose the unlock when the discrete GPU is fully powered off.
 
----
+## Use without USB
 
-## What you get
+An optional installer can copy the build to the machine's EFI System Partition and create a separate UEFI boot entry without overwriting the Windows boot files. Run it from an elevated administrator PowerShell after building:
 
-The tensor core rate doubles. How much of that you see depends on how much of
-your workload is FP16/BF16/TF32 matrix math, and on whether the card has the
-power headroom to run it.
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1
+```
 
-Dense matrix multiply (FP32 accumulation, stock power limits):
+By default Windows remains first in the firmware boot order so you can test the `gpu-unlock UEFI` entry manually from the firmware boot menu. To run the unlock automatically before every Windows boot, use:
 
-| Card | BF16 before | BF16 after | Gain |
-| --- | --- | --- | --- |
-| RTX 3060 12 GB | 27 TFLOPS | 51 TFLOPS | +87% |
-| RTX 3060 Ti | 37 TFLOPS | 68 TFLOPS | +82% |
-| RTX 3070 | 40 TFLOPS | 72 TFLOPS | +81% |
-| RTX 3080 10 GB | 65 TFLOPS | 113 TFLOPS | +73% |
-| RTX 3090 | 75 TFLOPS | 125 TFLOPS | +65% |
-| RTX 3090 Ti (450 W) | 88 TFLOPS | 157 TFLOPS | +80% |
-| RTX 4070 Ti | 81 TFLOPS | 150 TFLOPS | +84% |
-| RTX 4080 | 104 TFLOPS | 193 TFLOPS | +87% |
-| RTX 4090 | 165 TFLOPS | 329 TFLOPS | +100% (peak MMA rate) |
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1 -BootFirst
+```
 
-The RTX 4090 runs out of power before it runs out of tensor cores, so large
-GEMMs at stock power limits gain much less than the peak rate suggests.
+Remove the files and boot entry with:
 
-Real workloads:
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1 -Uninstall
+```
+
+The installer exports a BCD backup, preserves an existing `TARGETS.TXT`, and checks free space before copying. The payload currently needs about **115 MiB free**; many Windows EFI System Partitions are only 100 MiB total, so USB remains the practical option there unless you have a larger FAT32 EFI partition. Changing boot entries or Secure Boot can trigger BitLocker recovery.
+
+## Expected speedups
+
+The tensor-core rate doubles where the workload is limited by FP16/BF16/TF32 matrix math and the card has enough power headroom. Typical results reported upstream:
 
 | Workload | Typical speedup |
 | --- | --- |
-| LLM prefill / prompt processing, FP16/BF16 or AWQ/GPTQ (vLLM, PyTorch, Transformers) | +25–55% |
-| Time to first token | 25–30% lower |
+| LLM prefill / prompt processing | +25–55% |
 | LoRA and full fine-tuning in BF16 | +25–50% |
-| Image generation, FP16/BF16 (SDXL, SD 1.5, Krea, DiT models in ComfyUI) | +30–55% |
-| Video generation, BF16 compute (Wan 2.2) | +15–20% |
+| Image generation in FP16/BF16 | +30–55% |
 | FlashAttention / SDPA kernels | +50–60% |
-| llama.cpp / Ollama with quantized GGUF | 0–15%, mostly at long context |
-| LLM decode / token generation (memory bound) | No change |
-| INT8, FP8 and INT4 models | No change |
-| Gaming and FP32 CUDA | No change |
+| LLM decode / token generation | No significant change |
+| INT8, FP8, INT4, gaming, FP32 CUDA | No change |
 
-Outputs are bit-identical before and after; only the speed changes. These
-numbers come from the [compatibility reports](https://github.com/Zagitta/gpu-unlock/issues)
-users have filed, where you can find full benchmark details and post your own.
+See [upstream benchmark reports](https://github.com/Zagitta/gpu-unlock/discussions/238) for details. Do not open upstream issues for Windows-port problems unless they are reproducible upstream.
 
----
+## Safety notes
 
-## How to install
+- Run only before Windows loads the NVIDIA driver.
+- Do not use it on a GPU already initialized by another driver.
+- Keep a known-good Windows boot path available.
+- BitLocker recovery may be triggered by Secure Boot or boot-entry changes.
+- If GPU firmware does not stop cleanly, the application halts instead of booting with live DMA state; power off before retrying.
+- Generated NVIDIA firmware is subject to NVIDIA's license terms; see [`firmware/NOTICE.md`](firmware/NOTICE.md) and [`licenses/`](licenses/).
 
-First run:
+## Attribution
 
-```sh
-git clone https://github.com/piolpro/gpu-unlock-windows
-cd gpu-unlock-windows
-make install
-```
+This repository is based on [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock). The Windows UEFI compatibility layer and boot flow are implemented in [`windows/uefi`](windows/uefi/README.md), reusing the upstream unlock core in [`kernel/gpu_unlock`](kernel/gpu_unlock/).
 
-Then append `gpu_unlock.targets=all` to your kernel command line, keeping
-existing options:
+Upstream's Linux module, benchmark data, firmware extraction logic, and unlock research remain credited to their original authors. This repository is not the upstream project and upstream does not maintain the Windows port.
 
-- **GRUB (Debian/Ubuntu/Mint):** add it inside `GRUB_CMDLINE_LINUX_DEFAULT`
-in `/etc/default/grub`, then run `sudo update-grub`.
-- **GRUB (Arch/CachyOS):** same edit, then run
-`sudo grub-mkconfig -o /boot/grub/grub.cfg`.
-- **Fedora/RHEL:** run
-`sudo grubby --update-kernel=ALL --args="gpu_unlock.targets=all"`.
-- **systemd-boot:** append it to the `options` line in your boot entry
-(`bootctl status` shows its location).
-- **UKI / generated entries:** add it to `/etc/kernel/cmdline` and regenerate
-your boot images/entries (e.g. `sudo mkinitcpio -P` for mkinitcpio UKIs).
+## License
 
-# FAQ
-
-- Q: Do you have a website/coin/installer?  
-A: No this is the one and only OG source for gpu-unlock. Crypto, websites, installers and what else is not associated with this project or the developer in any way shape or form. 
-- Q: Does this depend on a specific driver version? I see `610.43.03` is pinned.  
-A: No the driver is only fetched to extract firmware this unlock depends on    
-- Q: What about Windows?  
-A: An experimental UEFI port is in [`windows/uefi`](windows/uefi/README.md). It is unsigned and has not yet been validated on real hardware, so read its warnings carefully. [https://github.com/impacifist/Windows-GPU-UNLOCK](https://github.com/impacifist/Windows-GPU-UNLOCK) is a separate machine-specific port, YMMV.
-There are windows installer's floating around but I would recommend being ++**very**++ careful with those.
-- Q: What about Blackwell (RTX 50)?  
-A: Not supported and unlikely to happen.    
-- Q: Why did Nvidia handicap my GPU?  
-A: Market segmentation, they want businesses to purchase the professional cards without these limitations at significantly higher prices.
-- Q: Does this hurt my GPU?  
-A: It's very unlikely, this only unlocks a small handicap Nvidia has put in place to differentiate datacenter and professional cards from consumer versions. It may heat up your GPU slightly because it now does more compute but the standard throttling and power management remains completely intact and should downclock.    
-- Q: How can I assist?  
-A: Please consider [donating](#support-me) so I can purchase more GPUs <3
-
-## Local build
-
-Every build downloads the NVIDIA/CachyOS inputs over HTTPS and generates
-firmware only in the build directory and the binary package. All three formats install through the same `make install-*`
-targets. Packages are built from the working tree, uncommitted changes included.
-
-Build, install build dependencies, and install the packages in one step
-(asks for your sudo password):
-
-```sh
-make install        # detect the distribution and select an installer
-make install-arch   # makepkg -sif
-make install-deb    # apt-get build-dep, dpkg-buildpackage, apt-get install
-make install-rpm    # dnf builddep, rpmbuild, dnf install
-```
-
-`make install` uses `/etc/os-release` (`ID`, then `ID_LIKE`) to detect Arch,
-Debian/Ubuntu, or Fedora/RHEL/CentOS families. The RPM installer requires DNF.
-For other distributions, select a compatible explicit target above.
-
-`make arch`, `make deb` and `make rpm` only build. Debian and RPM packages go
-to `build/deb` and `build/rpm`. The NVIDIA inputs are cached in
-`~/.cache/gpu-unlock/inputs` (`make inputs`; override with `INPUTS=`).
-`dpkg-buildpackage` itself never uses the network, so a clean-chroot build (sbuild or
-pbuilder) needs `GPU_UNLOCK_INPUTS` pointing at that cache.
-The `make dist` archive, the Debian source package and the `.nosrc.rpm`
-contain no NVIDIA archives or generated firmware.
-
-## How it works
-
-This Linux kernel module combines the cmpunlocker's V67/PLM technique with the
-pre-driver timing of the UEFI approach. At boot it runs the unlock, writes the
-speed selectors (SS0 `0x88888888`, which selects the full BF16 rate, and the
-4-bit SS1 `0x8` IMLA4) and performs an FLR before the unmodified NVIDIA driver
-binds the card. It is neither a UEFI application nor a patched NVIDIA driver.
-
-## Boot flow and opt-in
-
-The packages put `gpu_unlock` and its firmware in the initramfs and load it
-there, before `nvidia` can bind a card:
-
-- **mkinitcpio:** `/etc/mkinitcpio.conf.d/zz-gpu-unlock.conf` inserts
-`gpu_unlock` right before `nvidia` in `MODULES`, so a display card is blank
-for as short a time as possible. Without `nvidia` in the image, it goes
-last and still runs before an `nvidia` loaded from the root filesystem.
-Images are rebuilt on install. mkinitcpio ignores drop-ins for an image
-built with `-c <config>` or a preset `_config`; put `gpu_unlock` right
-before `nvidia` in that config's `MODULES` yourself.
-- **initramfs-tools:** `/usr/share/initramfs-tools/modules.d/gpu-unlock.conf`.
-- **dracut:** `/usr/lib/dracut/dracut.conf.d/gpu-unlock.conf`.
-
-With initramfs-tools and dracut, the module is built for every installed
-kernel that has headers, and those kernels' images are rebuilt on install
-and again on removal. Kernels installed later get the module and a new
-image from the kernel's own install hooks.
-
-There is no `softdep nvidia pre:` rule: kmod honours only the first
-`softdep nvidia` line it reads, so other packages' rules (`nvidia-utils`,
-`gddr6_hwmon`) would silently override it, or it would override theirs.
-
-The module does nothing unless the kernel command line opts in:
-
-```
-gpu_unlock.targets=all                          # every supported unbound card
-gpu_unlock.targets=0000:21:00.0                 # only these cards
-gpu_unlock.targets=0000:21:00.0,0000:22:00.0    # comma-separated
-```
-
-Addresses are full PCI names as `lspci -D` prints them (hex digits in either
-case), independent of GPU numbering and display role. An entry that is not
-a supported card (see [Supported GPUs](#supported-gpus)), including `all` mixed with addresses, is logged and ignored.
-The cards are unlocked concurrently, about a second in all however many
-there are, and each on its own: a card that is already bound or powered
-down is skipped. Bus mastering that the board firmware left on (Supermicro
-X11 does this whatever its option ROM and bus master settings) is cleared
-first; a card some driver already initialised is still refused. Then
-`nvidia` loads and binds every card as usual.
-
-The display card works too. Its firmware framebuffer (the boot console and
-Plymouth) keeps running while the unlock's firmware steps run, and is
-removed just before the card's reset, as `nvidia-drm` would do a moment
-later anyway. Its screen is blank from that reset until `nvidia-drm` takes
-over.
-
-Loading the module by hand after boot does nothing to a card that `nvidia`
-has bound.
-
-Suspend to RAM powers the cards off, which resets the speed selectors. After
-resume the module unlocks every card it unlocked at boot again, before
-`nvidia` resumes it: its suspend notifier runs just ahead of the one `nvidia`
-resumes its cards from (`NVreg_UseKernelSuspendNotifiers=1`, the default in
-current drivers; `nvidia-resume.service` runs later still). This adds about a
-second to resume. A card that kept power, as in suspend to idle, is still
-unlocked and is only read. A card that `nvidia` has already resumed, or that is
-bound to another driver, is left as it is, and the log says why. Add
-`gpu_unlock.resume=0` to the kernel command line, or write `0` to
-`/sys/module/gpu_unlock/parameters/resume`, to turn this off. Hibernation is
-not covered.
-
-Check the result with:
-
-```sh
-journalctl -k -b | grep gpu_unlock
-lspci -nnk -s 0000:[ID]:00.0
-```
-
-To stop unlocking, remove `gpu_unlock.targets=` from the kernel command line;
-for a one-off boot, delete it in the bootloader's edit screen. Removing the
-packages also removes the module and the initramfs drop-ins.
-
-If the firmware on a card never stops, the module logs it and keeps the DMA
-buffers that firmware may still use until the next power off. Power off
-before trying again.
-
-The kernel module and local packaging are GPL-2.0-only. The generated buffer
-derives from the pinned CMP reference; NVIDIA firmware remains under its own
-terms. See `firmware/NOTICE.md` and `licenses/` for attribution and notices.
-
-# Support me
-
-Help me buy more GPUs <3
-
-[Github Sponsor](https://github.com/sponsors/Zagitta)
-
-[https://buymeacoffee.com/zagitta](https://buymeacoffee.com/zagitta) 
-
-ETH: 0xf4eee937937f92038D70B16AbD7736D8a53a1c5c
-
-BTC: bc1qwpkwp70fn76z3s4kg2l9y3j4kst95twcznuugf
-
-SOL: 8Rih6HY7V4LcdjYHz4iSffT4fTniqw5CACaBigSVxNYu
+GPL-2.0-only for the project code. NVIDIA firmware and extracted firmware assets remain under their own terms.
