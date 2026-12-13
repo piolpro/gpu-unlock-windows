@@ -33,3 +33,14 @@ jobs:
           name: gpu-unlock-uefi-usb
           path: windows/uefi/build/gpu-unlock-uefi-usb.zip
           retention-days: 30
+
+  python-tools:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Test tensor benchmark helpers
+        shell: powershell
+        run: python -m unittest discover -s tests -v

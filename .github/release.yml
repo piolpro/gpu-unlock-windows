@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-2.0-only
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: Windows UEFI port
+      labels:
+        - windows-uefi
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+        - fix
+    - title: Documentation and verification
+      labels:
+        - documentation
+        - verification
+    - title: Build and release engineering
+      labels:
+        - ci
+        - build
+        - release
+    - title: Other changes
+      labels:
+        - '*'
