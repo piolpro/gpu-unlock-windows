@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
+# Windows port: hardened report validation and comparison, 2026-12-31.
 """Measure and compare CUDA tensor-core matrix throughput before/after unlocking."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import platform
 import sys
 import time
@@ -74,6 +76,7 @@ def run_benchmark(args: argparse.Namespace) -> dict:
         "dtype": dtype_name,
         "size": args.size,
         "iterations": args.iterations,
+        "warmup": args.warmup,
         "seconds": seconds,
         "tflops": tflops(args.size, args.iterations, seconds),
         "gpu": torch.cuda.get_device_name(0),
@@ -82,29 +85,69 @@ def run_benchmark(args: argparse.Namespace) -> dict:
         "cuda": torch.version.cuda,
         "python": platform.python_version(),
     }
+    _validate_report(result, "benchmark result")
     if args.output:
         Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
     return result
 
 
-def load_report(path: str) -> dict:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+def _validate_report(data: object, label: str) -> dict:
+    if not isinstance(data, dict):
+        raise SystemExit(f"{label}: expected a JSON object")
     required = {"dtype", "size", "iterations", "tflops", "gpu"}
     missing = sorted(required - set(data))
     if missing:
-        raise SystemExit(f"{path}: missing fields: {', '.join(missing)}")
+        raise SystemExit(f"{label}: missing fields: {', '.join(missing)}")
+    if data["dtype"] not in DTYPES:
+        raise SystemExit(f"{label}: unsupported dtype")
+    for key in ("size", "iterations"):
+        if type(data[key]) is not int or data[key] < 1:
+            raise SystemExit(f"{label}: {key} must be a positive integer")
+    if "warmup" in data and (type(data["warmup"]) is not int or data["warmup"] < 0):
+        raise SystemExit(f"{label}: warmup must be a non-negative integer")
+    for key in ("tflops", "seconds"):
+        if key not in data:
+            continue
+        value = data[key]
+        try:
+            number = float(value) if type(value) in (int, float) else math.nan
+        except OverflowError:
+            number = math.nan
+        if not math.isfinite(number) or number <= 0:
+            raise SystemExit(f"{label}: {key} must be a finite positive number")
+    if not isinstance(data["gpu"], str) or not data["gpu"].strip():
+        raise SystemExit(f"{label}: gpu must be a non-empty device name")
     return data
 
 
+def load_report(path: str) -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise SystemExit(f"{path}: could not read report: {exc}") from exc
+    return _validate_report(data, path)
+
+
 def compare_reports(before: dict, after: dict) -> dict:
+    before = _validate_report(before, "before report")
+    after = _validate_report(after, "after report")
     if before["dtype"] != after["dtype"]:
         raise SystemExit("reports use different dtypes")
     if before["size"] != after["size"] or before["iterations"] != after["iterations"]:
         raise SystemExit("reports use different benchmark shapes or iteration counts")
+    if before["gpu"] != after["gpu"]:
+        raise SystemExit("reports use different GPU names")
+    # Older reports may not contain all metadata. When recorded by both runs,
+    # these settings must agree before presenting a speedup as comparable.
+    for key in ("warmup", "cuda_capability", "torch", "cuda", "python"):
+        if key in before and key in after and before[key] != after[key]:
+            raise SystemExit(f"reports use different {key} values")
     old = float(before["tflops"])
     new = float(after["tflops"])
-    ratio = new / old if old else 0.0
+    ratio = new / old
+    if not math.isfinite(ratio) or not math.isfinite((ratio - 1.0) * 100.0):
+        raise SystemExit("computed speedup is not finite")
     return {
         "dtype": before["dtype"],
         "gpu_before": before.get("gpu", "unknown"),
@@ -149,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--size must be at least 512")
         if args.iterations < 1:
             parser.error("--iterations must be positive")
+        if args.warmup < 0:
+            parser.error("--warmup must be non-negative")
         run_benchmark(args)
         return 0
 

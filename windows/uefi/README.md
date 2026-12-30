@@ -4,7 +4,7 @@ Experimental UEFI pre-boot application that runs the same unlock core as the Lin
 
 ## Status
 
-This port builds and passes PE/UEFI image validation, but it has not yet been validated on real UEFI hardware. Treat it as experimental and keep a known-good boot path available.
+The build script includes PE/UEFI image-format checks. Successful hardware validation of this Windows port has not yet been established. Treat it as experimental and keep a known-good boot path available.
 
 Supported GPUs are the Turing, Ampere, and Ada Lovelace cards listed in [`../../kernel/gpu_unlock/recipes.c`](../../kernel/gpu_unlock/recipes.c). Blackwell is not supported.
 
@@ -37,7 +37,7 @@ The generated firmware is not committed. NVIDIA firmware remains under its own l
 2. Extract `gpu-unlock-uefi-usb.zip` to the root of the USB stick.
 3. Edit `\GPU-UNLOCK\TARGETS.TXT` on the USB stick. Replace the placeholder with `all`, or add one PCI address per line such as `0000:01:00.0`.
 4. Disable Secure Boot, or sign/enroll `EFI\BOOT\BOOTX64.EFI` yourself. The built image is unsigned.
-5. Boot the USB stick. If the unlock succeeds, the application tries to chain-load `\EFI\Microsoft\Boot\bootmgfw.efi` and continue into Windows.
+5. Boot the USB stick. After an attempt, when safe to continue, the application searches accessible UEFI filesystems and tries to chain-load `\EFI\Microsoft\Boot\bootmgfw.efi` and continue into Windows.
 6. Check `\GPU-UNLOCK\REPORT.TXT` on the USB stick for the unlock log.
 
 ## Use without USB

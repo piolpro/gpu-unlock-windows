@@ -1,30 +1,16 @@
-# Contributing
+# Contributing to the Windows port
 
-Contributions are welcome, but this repository is an experimental hardware-adjacent port. Changes should be small, evidence-backed, and easy to audit.
+Fixes and reproducible reports are welcome. This is hardware-adjacent experimental software: keep changes focused, preserve safety checks and distinguish implementation evidence from hardware evidence.
 
-## Before opening a pull request
+## Changes
 
-1. Keep the upstream unlock core in `kernel/gpu_unlock/` aligned with upstream unless the change is specifically required by the Windows port.
-2. Put UEFI-specific compatibility code in `windows/uefi/` instead of weakening assumptions in the unlock core.
-3. Do not commit generated NVIDIA firmware or downloaded installer artifacts.
-4. Run the Windows build when possible:
+- Put Windows-specific code under `windows/uefi/` and benchmark tooling under `tools/`. Keep upstream source history and license notices intact. Document any necessary changes to the shared core.
+- Do not commit generated firmware, binaries, or downloaded NVIDIA installers. See [firmware provenance](firmware/NOTICE.md).
+- For Python changes, run `python -m unittest discover -s tests -v`. For UEFI changes, use the Windows build described in [the port guide](windows/uefi/README.md) on an appropriate test environment.
+- Explain what was tested and what remains untested. Passing unit tests or validating an EFI header is not a successful hardware unlock.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File windows\uefi\build.ps1
-   ```
+## Windows evidence
 
-5. Run the Python helper tests:
+Use this repository's [issue tracker](https://github.com/piolpro/gpu-unlock-windows/issues) for port-specific bugs and validation reports. Include the port commit, GPU and PCI device ID, driver and Windows build, boot method, redacted boot report, and controlled before/after benchmark JSON if available. Use the same physical GPU and settings in both runs. Avoid reporting personal identifiers, recovery keys or tokens.
 
-   ```powershell
-   python -m unittest discover -s tests -v
-   ```
-
-6. State clearly whether the change was hardware-tested. A successful CI build is not hardware validation.
-
-## Benchmark and hardware reports
-
-Successful speedup reports belong in the upstream success discussion linked in the README. Open an issue here only for a Windows-port failure, missing speedup, regression, boot problem, or documentation defect, and include the evidence requested by the issue templates.
-
-## Licensing
-
-Project code is GPL-2.0-only. NVIDIA firmware and extracted firmware assets remain under NVIDIA's own terms and must not be committed.
+For issues that are independently reproducible in the original upstream project, see [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock). Upstream reports are separate from Windows port validation.
