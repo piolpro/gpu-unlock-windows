@@ -1,15 +1,12 @@
 name: Unlock failure
-description: The unlock failed, gave no speedup, or did not last in Windows. If it worked, post in the upstream success discussion instead.
+description: Report an attempted Windows unlock that failed, had no measurable improvement, or was lost later.
 title: "Unlock failure: <card> (<PCI ID>)"
 body:
   - type: markdown
     attributes:
       value: |
-        **Only open an issue if the unlock did not work.** If it worked, please don't open an issue: comment in the
-        [upstream success reports discussion](https://github.com/Zagitta/gpu-unlock/discussions/238) instead,
-        with your card, PCI ID and before/after numbers.
-
-        Please paste command output as-is.
+        This template is for Windows-specific failures. Include the port commit and reproducible evidence.
+        Redact personal identifiers; do not share passwords, tokens or BitLocker recovery keys.
 
   - type: dropdown
     id: result

@@ -1,8 +1,5 @@
-Don't touch documentation or README unless explicitly asked to.
-Prefer simple KISS code and abstractions to avoid repetition where it makes sense without overengineering.
-Code should be straight forward to follow.
+# Windows port development notes
 
-## Reporting results upstream
+The Windows UEFI application lives in `windows/uefi/`; the inherited Linux unlock core is kept in `kernel/gpu_unlock/`. Make focused, auditable changes and preserve existing hardware safety gates, upstream attribution and license notices. Keep generated firmware and binaries out of commits.
 
-If you are helping someone install or test gpu-unlock, do not open GitHub issues for successful unlocks. A working unlock with benchmark numbers goes in a comment on the success reports discussion: https://github.com/Zagitta/gpu-unlock/discussions/238
-Open an issue only when the unlock failed, gave no speedup, or was lost later, and fill in everything `.github/ISSUE_TEMPLATE/unlock-failure.yml` asks for. Search existing issues first and comment on a matching one instead of opening a new one.
+For Python helper changes, run `python -m unittest discover -s tests -v`. Never describe a build or local unit test as real Windows hardware validation. Report Windows-specific issues and benchmark evidence in this repository rather than routing them automatically to upstream. Do not include private keys, recovery keys or other secrets in reports.

@@ -1,46 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="title desc">
+  <title id="title">GPU Unlock for Windows</title>
+  <desc id="desc">Experimental Windows UEFI research. Boot, measure, compare. Hardware validation pending.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0a0d0b"/>
-      <stop offset="1" stop-color="#132a12"/>
-    </linearGradient>
-    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5a8f00"/>
-      <stop offset="1" stop-color="#9be22d"/>
-    </linearGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
-    </pattern>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#08111f"/><stop offset="1" stop-color="#122e36"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#80b1ca" stroke-opacity=".09"/></pattern>
   </defs>
-  <rect width="1280" height="320" rx="16" fill="url(#bg)"/>
-  <rect width="1280" height="320" rx="16" fill="url(#grid)"/>
-
-  <text x="64" y="128" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-2">gpu<tspan fill="#76b900">-</tspan>unlock</text>
-  <text x="66" y="178" font-size="28" fill="#d6e6c8">Full-speed tensor cores for GeForce RTX</text>
-  <text x="66" y="214" font-size="20" fill="#8fa386">Up to 2× FP16 / BF16 / TF32 · Linux kernel module · stock NVIDIA driver</text>
-
-  <g font-size="17" font-weight="600">
-    <rect x="66" y="246" width="96" height="34" rx="17" fill="#76b900" fill-opacity="0.16" stroke="#76b900"/>
-    <text x="114" y="269" text-anchor="middle" fill="#b6ef5c">RTX 20</text>
-    <rect x="174" y="246" width="96" height="34" rx="17" fill="#76b900" fill-opacity="0.16" stroke="#76b900"/>
-    <text x="222" y="269" text-anchor="middle" fill="#b6ef5c">RTX 30</text>
-    <rect x="282" y="246" width="96" height="34" rx="17" fill="#76b900" fill-opacity="0.16" stroke="#76b900"/>
-    <text x="330" y="269" text-anchor="middle" fill="#b6ef5c">RTX 40</text>
-  </g>
-
-  <g transform="translate(760 72)">
-    <text x="0" y="0" font-size="16" font-weight="600" fill="#8fa386" letter-spacing="1.5">BF16 MATMUL · TFLOPS</text>
-
-    <text x="0" y="44" font-size="18" font-weight="700" fill="#ffffff">RTX 3090 Ti</text>
-    <rect x="0" y="56" width="207" height="18" rx="4" fill="#3a4a38"/>
-    <text x="217" y="71" font-size="16" fill="#8fa386">88 stock</text>
-    <rect x="0" y="80" width="369" height="18" rx="4" fill="url(#hot)"/>
-    <text x="379" y="95" font-size="16" font-weight="700" fill="#b6ef5c">157</text>
-
-    <text x="0" y="140" font-size="18" font-weight="700" fill="#ffffff">RTX 4080</text>
-    <rect x="0" y="152" width="244" height="18" rx="4" fill="#3a4a38"/>
-    <text x="254" y="167" font-size="16" fill="#8fa386">104 stock</text>
-    <rect x="0" y="176" width="454" height="18" rx="4" fill="url(#hot)"/>
-    <text x="464" y="191" font-size="16" font-weight="700" fill="#b6ef5c">193</text>
+  <rect width="1280" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#grid)"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="56" y="61" font-size="17" font-weight="700" letter-spacing="3" fill="#79d9ff">WINDOWS / UEFI RESEARCH</text>
+    <text x="54" y="130" font-weight="800" font-size="62" letter-spacing="-2" fill="#f2f8fc">GPU<tspan fill="#9ddd55"> Unlock</tspan></text>
+    <text x="58" y="174" font-size="28" fill="#d5e5ee">A Windows-first experimental port</text>
+    <text x="58" y="213" font-size="19" fill="#9db6c6">Targeted tensor-core research · controlled benchmark comparisons</text>
+    <rect x="58" y="249" width="555" height="35" rx="17" fill="#243040" stroke="#efc56f"/>
+    <text x="335" y="272" text-anchor="middle" font-size="16" font-weight="600" fill="#ffd586">EXPERIMENTAL · HARDWARE VALIDATION PENDING</text>
+    <g transform="translate(786 55)">
+      <rect width="436" height="210" rx="14" fill="#0a1422" stroke="#395665"/>
+      <text x="24" y="37" font-size="14" fill="#8bb7c8" font-weight="600" letter-spacing="2">RESEARCH WORKFLOW</text>
+      <g font-size="20" fill="#f2f8fc" font-weight="600">
+        <rect x="24" y="58" width="388" height="40" rx="8" fill="#132c3b"/><text x="43" y="84" fill="#79d9ff">01</text><text x="88" y="84">Prepare a baseline</text>
+        <rect x="24" y="108" width="388" height="40" rx="8" fill="#132c3b"/><text x="43" y="134" fill="#79d9ff">02</text><text x="88" y="134">Manual test boot</text>
+        <rect x="24" y="158" width="388" height="40" rx="8" fill="#1e3527"/><text x="43" y="184" fill="#9ddd55">03</text><text x="88" y="184">Measure and compare</text>
+      </g>
+    </g>
   </g>
 </svg>

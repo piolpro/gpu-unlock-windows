@@ -4,7 +4,7 @@ This project runs before Windows and changes GPU firmware initialization. Treat 
 
 ## Supported versions
 
-Only the latest commit on `main` and the newest tagged release receive fixes. The Windows UEFI port is experimental and has not yet been validated on real hardware.
+Only the latest commit on `main` and the newest tagged release receive fixes. The Windows UEFI port is experimental; broad hardware compatibility and reproducible benchmark evidence remain unverified.
 
 ## Reporting a vulnerability
 

@@ -1,184 +1,100 @@
-![gpu-unlock: full-speed tensor cores for GeForce RTX](assets/banner.svg)
+![gpu-unlock-windows — experimental UEFI research for Windows](assets/banner.svg)
 
-# gpu-unlock-windows
+# GPU Unlock for Windows
 
-### Boot once before Windows. Run supported GeForce tensor cores at full speed.
+[![Version](https://img.shields.io/badge/version-2.0.0-76b900)](VERSION) ![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%2F%20UEFI-0078d4) [![License](https://img.shields.io/badge/license-GPL--2.0-blue)](LICENSE) [![Stars](https://img.shields.io/github/stars/piolpro/gpu-unlock-windows?style=flat)](https://github.com/piolpro/gpu-unlock-windows/stargazers)
 
-`gpu-unlock-windows` is an experimental UEFI pre-boot unlocker for NVIDIA GeForce RTX 20, 30, and 40 series GPUs. It removes the FP16/BF16/TF32 tensor-core throughput cap before the stock Windows NVIDIA driver loads — no patched driver, no VBIOS flash, and no persistent userspace patch.
-
-![Version](https://img.shields.io/badge/version-2.0.0-76b900)![RTX 20 | 30 | 40](https://img.shields.io/badge/GeForce-RTX%2020%20%7C%2030%20%7C%2040-76b900?logo=nvidia&logoColor=white)![Windows UEFI](https://img.shields.io/badge/platform-Windows%20UEFI-informational?logo=windows&logoColor=white)![License GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-blue)![Stars](https://img.shields.io/github/stars/piolpro/gpu-unlock-windows?style=flat&color=yellow)
-
-**Up to 2× FP16 / BF16 / TF32 tensor throughput** · **+25–55% LLM prefill** · **+25–50% fine-tuning** · **+30–55% image generation**
+**A Windows-first research port for investigating GeForce tensor-core throughput before the NVIDIA driver starts.** The UEFI application adapts the upstream initialization research to an x64 Windows boot workflow. It includes a reproducible build recipe, an opt-in target list, boot reporting, and a CUDA benchmark for checking the result on your own machine.
 
 > [!WARNING]
-> This port is experimental and has **not yet been validated on real hardware**. The EFI image is unsigned. Read the safety notes below before booting it.
+> **Experimental and unsigned.** The maintainer reports a successful local Windows run; device details and reproducible benchmark evidence have not yet been published. A build or a boot report alone does not establish a performance improvement. No speedup is guaranteed. Do not use this on a production or irreplaceable machine.
 
----
+## At a glance
 
-## What this is
+| Component | Purpose |
+| --- | --- |
+| Windows UEFI application | Attempts the upstream GPU initialization path before Windows takes control |
+| Target selection | Starts with no GPUs selected; user explicitly opts in |
+| USB build | Generates the EFI image and local firmware assets from pinned inputs |
+| Windows boot handoff | Searches accessible UEFI filesystems for the original Windows boot manager |
+| Benchmark helper | Compares like-for-like CUDA matrix-multiplication measurements |
 
-`gpu-unlock-windows` is a Windows-focused port of [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock). It runs the same NVIDIA firmware unlock as a UEFI application before Windows loads the stock NVIDIA driver.
+The project aims to leave the installed NVIDIA Windows driver and VBIOS unchanged. Any initialization change is temporary and may be lost when a GPU resets or powers down. The Windows implementation is in [`windows/uefi/`](windows/uefi/README.md).
 
-NVIDIA ships GeForce cards with FP16, BF16, and TF32 tensor-core math capped to half speed. The same silicon in professional cards runs at full rate. This project removes that cap before the unmodified NVIDIA driver initializes the GPU. It is not a patched Windows driver, not a VBIOS flash, and not a post-boot userspace patch.
+## Compatibility
 
-The implementation and detailed port documentation live in [`windows/uefi`](windows/uefi/README.md). Use [`docs/VERIFYING.md`](docs/VERIFYING.md) for the controlled before/after benchmark procedure and [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) when boot or performance validation fails.
+These are the architectures covered by the inherited device recipes; they are **not a list of cards confirmed working on Windows**.
 
-## Quick start
-
-### 1. Get the USB image
-
-Build it yourself from this repository, or use the `gpu-unlock-uefi-usb` artifact produced by the GitHub Actions CI workflow when available.
-
-### 2. Prepare a FAT32 USB stick
-
-Extract `gpu-unlock-uefi-usb.zip` to the root of the USB stick. The layout must include:
-
-```text
-EFI\BOOT\BOOTX64.EFI
-GPU-UNLOCK\TARGETS.TXT
-GPU-UNLOCK\610.43.03\...
-```
-
-Edit `\GPU-UNLOCK\TARGETS.TXT` and replace the placeholder with either:
-
-```text
-all
-```
-
-or one PCI address per line, for example:
-
-```text
-0000:01:00.0
-```
-
-### 3. Boot it before Windows
-
-1. Disable Secure Boot, or sign/enroll `EFI\BOOT\BOOTX64.EFI` yourself.
-2. Boot the USB stick.
-3. The application unlocks selected supported GPUs and tries to chain-load `\EFI\Microsoft\Boot\bootmgfw.efi` into Windows.
-4. Check `\GPU-UNLOCK\REPORT.TXT` for the log.
-
-Changing Secure Boot or boot configuration can trigger BitLocker recovery. Have the recovery key available.
-
-## Why this port is different
-
-| Approach | What it changes | Persistence |
+| GeForce generation | Examples | Windows status |
 | --- | --- | --- |
-| This project | GPU initialization state before the Windows driver loads | Until GPU power/reset loss |
-| Patched Windows driver | NVIDIA driver binaries or driver behavior | Breaks on driver updates/signature enforcement |
-| VBIOS flash | Persistent GPU boot firmware | Persistent and higher-risk |
-| Userspace post-boot patch | Attempts changes after driver initialization | Too late for this unlock path |
+| Turing / RTX 20 | RTX 2060, 2080 Ti | Experimental |
+| Ampere / RTX 30 | RTX 3060, 3080, 3090 Ti | Experimental |
+| Ada / RTX 40 | RTX 4060, 4080, 4090 | Experimental |
+| Blackwell / RTX 50 | RTX 5060, 5070, 5090 | Not supported |
 
-The result is designed for local AI workloads that depend on FP16, BF16, or TF32 tensor-core matrix math while keeping the installed NVIDIA driver unmodified.
+Check the exact device IDs in [`kernel/gpu_unlock/recipes.c`](kernel/gpu_unlock/recipes.c). Architecture membership alone is not sufficient. Hybrid laptop GPU behavior can also differ from desktop systems.
 
-## Build from source
+Use the new, read-only `python tools\gpu_compat.py --scan` or `--id` inventory check before attempting a boot. It reports whether an exact PCI ID has a recipe; see the [compatibility guide](docs/COMPATIBILITY.md) and [RTX 20/30/40 coverage inventory](docs/RTX_COVERAGE.md).
 
-Requirements on Windows:
+## Build locally
 
-- Python 3
-- LLVM (`clang` and `lld-link`)
-- zstd
-- PowerShell
-
-Then run:
+On Windows x64, install Python 3, LLVM (`clang` and `lld-link`), `zstd`, and PowerShell. From the repository root:
 
 ```powershell
 git clone https://github.com/piolpro/gpu-unlock-windows
 cd gpu-unlock-windows
-powershell -ExecutionPolicy Bypass -File windows\uefi\build.ps1
+powershell -File windows\uefi\build.ps1
 ```
 
-Outputs:
+The build checks pinned inputs, extracts the required firmware locally, and validates the EFI image format. Output in `windows/uefi/build/`:
 
-- `windows\uefi\build\gpu-unlock.efi`
-- `windows\uefi\build\gpu-unlock-uefi-usb.zip`
-- `windows\uefi\build\usb\`
-- `windows\uefi\build\build-manifest.json`
+- `gpu-unlock.efi` — application
+- `gpu-unlock-uefi-usb.zip` — local USB layout
+- `usb/` — unpacked layout
+- `build-manifest.json` — build details
 
-The build downloads pinned NVIDIA inputs and extracts the required firmware locally. Generated firmware is not committed to the repository. NVIDIA firmware remains under its own license.
+Generated NVIDIA firmware is not part of this source repository. Review [`firmware/NOTICE.md`](firmware/NOTICE.md) before distributing any extracted files.
 
-## Supported GPUs
+## Prepare a controlled test
 
-| Generation | Examples | Status |
-| --- | --- | --- |
-| **Ampere** (RTX 30) | RTX 3050–3090 Ti, RTX 3070/3080 Laptop GPUs | Experimental in this Windows port |
-| **Ada Lovelace** (RTX 40) | RTX 4050–4090 D and supported Laptop GPUs | Experimental in this Windows port |
-| **Turing** (RTX 20) | RTX 2060–2080 Ti, Titan RTX | Experimental in this Windows port |
-| **Blackwell** (RTX 50) | RTX 50 series | Not supported |
+Read the detailed [UEFI guide](windows/uefi/README.md) and [troubleshooting guide](docs/TROUBLESHOOTING.md) first. Keep a working Windows boot entry, recovery media and your BitLocker recovery key available. The unsigned image will not be accepted by a typical Secure Boot configuration. **Do not weaken the boot policy of a machine you depend on.**
 
-The exact supported PCI device IDs are in [`kernel/gpu_unlock/recipes.c`](kernel/gpu_unlock/recipes.c).
+Use a separate FAT32 USB drive for the first manual test. Building or copying the package does not select a GPU by default. The expected layout is:
 
-Laptops can lose the unlock when the discrete GPU is fully powered off.
+```text
+EFI/BOOT/BOOTX64.EFI
+GPU-UNLOCK/TARGETS.TXT
+GPU-UNLOCK/610.43.03/...
+```
 
-## Use without USB
+For research on a supported test machine, the [UEFI guide](windows/uefi/README.md) explains target selection and boot behavior. Do not replace Microsoft's boot files. A separate, optional ESP installer is documented there, but automatic boot configuration is not recommended until the manual path has been validated.
 
-An optional installer can copy the build to the machine's EFI System Partition and create a separate UEFI boot entry without overwriting the Windows boot files. Run it from an elevated administrator PowerShell after building:
+After a run, inspect `GPU-UNLOCK/REPORT.TXT` on the application volume. If the application halts because firmware is still active, power off and return to normal Windows boot.
+
+## Measure first; compare second
+
+Start with a known-good baseline before any experimental boot. After an attempted unlock, repeat using the same physical GPU, GPU driver, Python/CUDA/PyTorch versions, power limit and thermal conditions.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1
+python tools\tensor_bench.py run --dtype fp16 --output before.json
+# After the experimental boot, repeat with identical benchmark settings.
+python tools\tensor_bench.py run --dtype fp16 --output after.json
+python tools\tensor_bench.py compare before.json after.json
 ```
 
-By default Windows remains first in the firmware boot order so you can test the `gpu-unlock UEFI` entry manually from the firmware boot menu. To run the unlock automatically before every Windows boot, use:
+The comparison rejects invalid measurements and incompatible benchmark settings. Use `--json` for a machine-readable result. See the [measurement guide](docs/VERIFYING.md) for what the result can and cannot prove. GPU name and software metadata do not prove physical device identity or identical thermal and power conditions.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1 -BootFirst
-```
+The research targets FP16/BF16/TF32 matrix math; it is not intended as a gaming, VRAM, memory bandwidth, or quantized INT4/INT8 performance upgrade. [Upstream results](https://github.com/Zagitta/gpu-unlock/discussions/238) describe the original project's results, not measurements of this Windows port.
 
-Remove the files and boot entry with:
+## Status and feedback
 
-```powershell
-powershell -ExecutionPolicy Bypass -File windows\uefi\install-esp.ps1 -Uninstall
-```
+- **Source and build:** available here; CI can validate a build when its runner is available.
+- **Windows hardware verification:** the maintainer reports a successful local run. Exact GPU, driver and before/after benchmark data remain unpublished; broad compatibility is not established.
+- **Reports:** see [Windows issues](https://github.com/piolpro/gpu-unlock-windows/issues) and [`CONTRIBUTING.md`](CONTRIBUTING.md) for evidence to share. Redact private identifiers and never share recovery keys.
+- **Security:** use the private process in [`SECURITY.md`](SECURITY.md).
 
-The installer exports a BCD backup, preserves an existing `TARGETS.TXT`, and checks free space before copying. The payload currently needs about **115 MiB free**; many Windows EFI System Partitions are only 100 MiB total, so USB remains the practical option there unless you have a larger FAT32 EFI partition. Changing boot entries or Secure Boot can trigger BitLocker recovery.
+## Origins and license
 
-## Verify the unlock
+The Windows adaptation is maintained in [`piolpro/gpu-unlock-windows`](https://github.com/piolpro/gpu-unlock-windows). The original unlock research, Linux kernel module, firmware extraction and packaging originate from [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock) and its contributors; their work and history remain credited. The upstream project does not maintain this Windows port. The inherited Linux module and packaging are kept for provenance and are not the Windows installer. See the [firmware provenance notes](firmware/NOTICE.md) for additional research and third-party credits.
 
-Use the included CUDA matmul benchmark for controlled before/after evidence:
-
-```powershell
-python tools\tensor_bench.py run --dtype fp16 --output locked-fp16.json
-# boot through the UEFI unlocker, then:
-python tools\tensor_bench.py run --dtype fp16 --output unlocked-fp16.json
-python tools\tensor_bench.py compare locked-fp16.json unlocked-fp16.json
-```
-
-The full procedure, including BF16 measurements and failure-report requirements, is in [`docs/VERIFYING.md`](docs/VERIFYING.md).
-
-## Expected speedups
-
-The tensor-core rate doubles where the workload is limited by FP16/BF16/TF32 matrix math and the card has enough power headroom. Typical results reported upstream:
-
-| Workload | Typical speedup |
-| --- | --- |
-| LLM prefill / prompt processing | +25–55% |
-| LoRA and full fine-tuning in BF16 | +25–50% |
-| Image generation in FP16/BF16 | +30–55% |
-| FlashAttention / SDPA kernels | +50–60% |
-| LLM decode / token generation | No significant change |
-| INT8, FP8, INT4, gaming, FP32 CUDA | No change |
-
-See [upstream benchmark reports](https://github.com/Zagitta/gpu-unlock/discussions/238) for details. Do not open upstream issues for Windows-port problems unless they are reproducible upstream.
-
-## Troubleshooting and support
-
-Start with [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md). Security-sensitive reports should follow [`SECURITY.md`](SECURITY.md); contribution and hardware-reporting expectations are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-## Safety notes
-
-- Run only before Windows loads the NVIDIA driver.
-- Do not use it on a GPU already initialized by another driver.
-- Keep a known-good Windows boot path available.
-- BitLocker recovery may be triggered by Secure Boot or boot-entry changes.
-- If GPU firmware does not stop cleanly, the application halts instead of booting with live DMA state; power off before retrying.
-- Generated NVIDIA firmware is subject to NVIDIA's license terms; see [`firmware/NOTICE.md`](firmware/NOTICE.md) and [`licenses/`](licenses/).
-
-## Attribution
-
-This repository is based on [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock). The Windows UEFI compatibility layer and boot flow are implemented in [`windows/uefi`](windows/uefi/README.md), reusing the upstream unlock core in [`kernel/gpu_unlock`](kernel/gpu_unlock/).
-
-Upstream's Linux module, benchmark data, firmware extraction logic, and unlock research remain credited to their original authors. This repository is not the upstream project and upstream does not maintain the Windows port.
-
-## License
-
-GPL-2.0-only for the project code. NVIDIA firmware and extracted firmware assets remain under their own terms.
+Project source is [GPL-2.0-only](LICENSE). Original copyright and license notices are preserved under [`licenses/`](licenses/). NVIDIA firmware remains subject to its own terms. This repository does not claim endorsement by NVIDIA or Microsoft.

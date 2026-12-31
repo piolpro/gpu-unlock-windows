@@ -18,7 +18,7 @@ The packaged file intentionally selects no GPUs until edited. Replace the commen
 
 ## Windows does not chain-load
 
-The application looks for `\EFI\Microsoft\Boot\bootmgfw.efi` on the same filesystem. USB boot normally cannot contain the Windows boot manager unless it was copied there, so use the EFI System Partition installer for automatic chain-loading. Do not overwrite or rename the original Windows boot files.
+The application searches accessible UEFI filesystems for `\EFI\Microsoft\Boot\bootmgfw.efi`, not just the application volume. Firmware enumeration or image loading may still fail. Return to the known-good Windows boot entry; do not copy, overwrite or rename the original Windows boot files.
 
 ## BitLocker asks for the recovery key
 
