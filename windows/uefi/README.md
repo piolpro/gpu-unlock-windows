@@ -4,7 +4,7 @@ Experimental UEFI pre-boot application that runs the same unlock core as the Lin
 
 ## Status
 
-The build script includes PE/UEFI image-format checks. Successful hardware validation of this Windows port has not yet been established. Treat it as experimental and keep a known-good boot path available.
+The build script includes PE/UEFI image-format checks. The maintainer reports a successful local Windows run; device details and independent benchmark evidence remain unpublished. Treat it as experimental and keep a known-good boot path available.
 
 Supported GPUs are the Turing, Ampere, and Ada Lovelace cards listed in [`../../kernel/gpu_unlock/recipes.c`](../../kernel/gpu_unlock/recipes.c). Blackwell is not supported.
 

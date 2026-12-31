@@ -7,7 +7,7 @@
 **A Windows-first research port for investigating GeForce tensor-core throughput before the NVIDIA driver starts.** The UEFI application adapts the upstream initialization research to an x64 Windows boot workflow. It includes a reproducible build recipe, an opt-in target list, boot reporting, and a CUDA benchmark for checking the result on your own machine.
 
 > [!WARNING]
-> **Experimental, unsigned, and not hardware-validated on Windows.** The project has a Windows build and validation workflow, but this port has not demonstrated a successful unlock on real hardware. A build or a boot report alone does not establish a performance improvement. No speedup is guaranteed. Do not use this on a production or irreplaceable machine.
+> **Experimental and unsigned.** The maintainer reports a successful local Windows run; device details and reproducible benchmark evidence have not yet been published. A build or a boot report alone does not establish a performance improvement. No speedup is guaranteed. Do not use this on a production or irreplaceable machine.
 
 ## At a glance
 
@@ -33,6 +33,8 @@ These are the architectures covered by the inherited device recipes; they are **
 | Blackwell / RTX 50 | RTX 5060, 5070, 5090 | Not supported |
 
 Check the exact device IDs in [`kernel/gpu_unlock/recipes.c`](kernel/gpu_unlock/recipes.c). Architecture membership alone is not sufficient. Hybrid laptop GPU behavior can also differ from desktop systems.
+
+Use the new, read-only `python tools\gpu_compat.py --scan` or `--id` inventory check before attempting a boot. It reports whether an exact PCI ID has a recipe; see the [compatibility guide](docs/COMPATIBILITY.md).
 
 ## Build locally
 
@@ -87,7 +89,7 @@ The research targets FP16/BF16/TF32 matrix math; it is not intended as a gaming,
 ## Status and feedback
 
 - **Source and build:** available here; CI can validate a build when its runner is available.
-- **Windows hardware verification:** not yet established. No Windows benchmark scores are published as this port's own results.
+- **Windows hardware verification:** the maintainer reports a successful local run. Exact GPU, driver and before/after benchmark data remain unpublished; broad compatibility is not established.
 - **Reports:** see [Windows issues](https://github.com/piolpro/gpu-unlock-windows/issues) and [`CONTRIBUTING.md`](CONTRIBUTING.md) for evidence to share. Redact private identifiers and never share recovery keys.
 - **Security:** use the private process in [`SECURITY.md`](SECURITY.md).
 

@@ -1,6 +1,6 @@
 # Verifying the Windows unlock
 
-The Windows port does not yet have a validated hardware baseline. Use controlled, repeated measurements rather than estimating performance from clocks, game frame rates, INT8/FP8 inference, or decode speed.
+The maintainer reports a successful Windows run, but reproducible baseline and after-run measurements have not yet been published. Use controlled, repeated measurements rather than estimating performance from clocks, game frame rates, INT8/FP8 inference, or decode speed.
 
 ## 1. Install a CUDA build of PyTorch
 
