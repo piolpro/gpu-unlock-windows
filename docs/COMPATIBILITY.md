@@ -19,3 +19,5 @@ Exit status: `0` all queried IDs are listed; `1` at least one isn't; `2` a bad i
 ## New devices and architectures
 
 The current recipe table is restricted to the listed Turing, Ampere and Ada device IDs. Blackwell RTX 50-series has no matching path in this source. Other devices (including unlisted laptop and OEM variants) remain unverified. Report a GPU's exact hardware ID, model and driver version so compatibility can be assessed; never treat assignment to a similar family as sufficient evidence. Current upstream support: [original project's README](https://github.com/Zagitta/gpu-unlock#supported-gpus). NVIDIA's [supported driver product list](https://www.nvidia.com/en-us/drivers/details/274211/) describes driver compatibility, not this port's unlock compatibility.
+
+See the [RTX 20/30/40 coverage inventory](RTX_COVERAGE.md) for per-model counts and gaps against NVIDIA’s driver product list.

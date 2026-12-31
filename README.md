@@ -27,14 +27,14 @@ These are the architectures covered by the inherited device recipes; they are **
 
 | GeForce generation | Examples | Windows status |
 | --- | --- | --- |
-| Turing / RTX 20 | RTX 2060, 2080 Ti, Titan RTX | Experimental |
+| Turing / RTX 20 | RTX 2060, 2080 Ti | Experimental |
 | Ampere / RTX 30 | RTX 3060, 3080, 3090 Ti | Experimental |
 | Ada / RTX 40 | RTX 4060, 4080, 4090 | Experimental |
 | Blackwell / RTX 50 | RTX 5060, 5070, 5090 | Not supported |
 
 Check the exact device IDs in [`kernel/gpu_unlock/recipes.c`](kernel/gpu_unlock/recipes.c). Architecture membership alone is not sufficient. Hybrid laptop GPU behavior can also differ from desktop systems.
 
-Use the new, read-only `python tools\gpu_compat.py --scan` or `--id` inventory check before attempting a boot. It reports whether an exact PCI ID has a recipe; see the [compatibility guide](docs/COMPATIBILITY.md).
+Use the new, read-only `python tools\gpu_compat.py --scan` or `--id` inventory check before attempting a boot. It reports whether an exact PCI ID has a recipe; see the [compatibility guide](docs/COMPATIBILITY.md) and [RTX 20/30/40 coverage inventory](docs/RTX_COVERAGE.md).
 
 ## Build locally
 
